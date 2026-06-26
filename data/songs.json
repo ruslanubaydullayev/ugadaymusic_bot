@@ -1,14 +1,23 @@
 [
   {
+    "title": "Bobo",
+    "artist": "Munisa",
+    "url": "https://dl3s5.hitparad.fm/aHR0cDovL2YubXAzcG9pc2submV0L21wMy8wMDkvNDg2LzI1Mi85NDg2MjUyLm1wMw==",
+    "level": "easy",
+    "file": "data/audio/munisa-bobo.mp3"
+  },
+  {
     "title": "Vatan",
     "artist": "Ummon",
     "url": "https://uzhits.net/upload/files/2015-03/ummon-vatan_(uzhits.net).mp3",
-    "level": "easy"
+    "level": "easy",
+    "file": "data/audio/ummon-vatan.mp3"
   },
   {
     "title": "Yettinchi qavat",
     "artist": "Ummon",
     "url": "https://uzhits.net/upload/files/2015-03/ummon-yettinchi-qavat_(uzhits.net).mp3",
-    "level": "easy"
+    "level": "easy",
+    "file": "data/audio/ummon-yettinchi-qavat.mp3"
   }
 ]
