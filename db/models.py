@@ -1,7 +1,8 @@
 from datetime import date, datetime
 from enum import Enum
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, create_engine
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, create_engine, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from config import DATABASE_URL
@@ -38,6 +39,7 @@ class Song(Base):
     title: Mapped[str] = mapped_column(String(256))
     artist: Mapped[str] = mapped_column(String(256))
     url: Mapped[str] = mapped_column(String(512), unique=True)
+    local_file: Mapped[str | None] = mapped_column(String(512))
     level: Mapped[str] = mapped_column(String(16), index=True)
 
     __table_args__ = (UniqueConstraint("title", "artist", name="uq_song_title_artist"),)
@@ -78,3 +80,14 @@ SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 def init_db() -> None:
     Base.metadata.create_all(engine)
+    _migrate()
+
+
+def _migrate() -> None:
+    """Add new columns to existing SQLite databases."""
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE songs ADD COLUMN local_file VARCHAR(512)"))
+            conn.commit()
+        except OperationalError:
+            pass

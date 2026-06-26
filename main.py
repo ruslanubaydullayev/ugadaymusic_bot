@@ -1,4 +1,5 @@
 import logging
+import sys
 
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ConversationHandler, MessageHandler, filters
 
@@ -18,28 +19,43 @@ from bot.handlers.registration import (
     receive_username,
     start,
 )
-from config import BOT_TOKEN, CACHE_DIR
+from config import AUDIO_DIR, BOT_TOKEN, CACHE_DIR
 from db.models import SessionLocal, init_db
 from services.songs import sync_songs_from_json
+from utils.log import step
 
 logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    format="%(asctime)s | %(levelname)-7s | %(message)s",
     level=logging.INFO,
+    stream=sys.stdout,
 )
+# Quiet noisy libraries — keep our [CATEGORY] logs readable
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+logging.getLogger("telegram").setLevel(logging.WARNING)
+
 logger = logging.getLogger(__name__)
 
 
 def build_app() -> Application:
+    step("boot", "Starting SongTop bot")
+
     if not BOT_TOKEN:
         raise SystemExit("BOT_TOKEN is missing. Add it to your .env file.")
 
+    step("boot", "BOT_TOKEN found")
+
     init_db()
+    step("boot", "Database ready")
+
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    step("boot", "Cache directories ready", cache=str(CACHE_DIR), audio=str(AUDIO_DIR))
 
     db = SessionLocal()
     try:
         added = sync_songs_from_json(db)
-        logger.info("Synced songs from JSON (%s new)", added)
+        step("boot", "Song catalog loaded", new_songs=added)
     finally:
         db.close()
 
@@ -66,12 +82,13 @@ def build_app() -> Application:
     app.add_handler(CallbackQueryHandler(profile_handler, pattern=r"^profile:"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, guess_handler))
 
+    step("boot", "Handlers registered — bot is ready")
     return app
 
 
 def main() -> None:
     app = build_app()
-    logger.info("SongTop bot started")
+    step("boot", "Polling Telegram for updates...")
     app.run_polling(allowed_updates=["message", "callback_query"])
 
 

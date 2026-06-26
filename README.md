@@ -42,13 +42,42 @@ Edit `data/songs.json`. Each entry:
   "title": "Vatan",
   "artist": "Ummon",
   "url": "https://uzhits.net/upload/files/2015-03/ummon-vatan_(uzhits.net).mp3",
+  "file": "data/audio/ummon-vatan.mp3",
   "level": "easy"
 }
 ```
 
+- **`file`** (recommended for PythonAnywhere) — local MP3 on the server. Bot uses this first.
+- **`url`** — fallback; downloaded at runtime if `file` is missing.
+
 **Levels:** `easy`, `medium`, `hard`, `impossible`
 
-On startup the bot syncs this file into SQLite. You can add as many songs as you want per level.
+### PythonAnywhere: upload MP3s (required)
+
+PythonAnywhere **blocks downloads from uzhits.net** (proxy 403). On your laptop:
+
+```bash
+python scripts/download_songs.py
+```
+
+This downloads all songs to `data/audio/` and updates `songs.json` with `"file"` paths.
+
+Then upload to PythonAnywhere:
+- `data/audio/` (all MP3 files)
+- updated `data/songs.json`
+
+On startup the bot syncs JSON into SQLite.
+
+## Logs
+
+Terminal output uses clear tags:
+
+```
+2025-06-26 12:00:00 | INFO    | [BOOT] Starting SongTop bot
+2025-06-26 12:00:01 | INFO    | [GAME] User chose game mode | user=tg_id=123 @name | mode=daily
+2025-06-26 12:00:02 | INFO    | [AUDIO] Using local file | path=data/audio/ummon-vatan.mp3
+2025-06-26 12:00:03 | INFO    | [TELEGRAM] Audio clip sent | user=tg_id=123 @name
+```
 
 ## User flow
 

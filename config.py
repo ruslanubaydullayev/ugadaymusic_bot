@@ -7,6 +7,7 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
+AUDIO_DIR = DATA_DIR / "audio"
 CACHE_DIR = BASE_DIR / "cache" / "audio"
 SONGS_FILE = DATA_DIR / "songs.json"
 

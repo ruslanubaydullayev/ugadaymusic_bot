@@ -9,6 +9,9 @@ from db.models import GameMode, GameSession, Song, User
 from services.songs import pick_random_song
 
 
+from utils.log import step
+
+
 def get_active_session(db: Session, user: User) -> GameSession | None:
     return db.scalar(
         select(GameSession).where(
@@ -33,6 +36,8 @@ def _daily_song_ids(db: Session, user: User, today: date) -> list[int]:
 
 
 def start_game(db: Session, user: User, mode: GameMode) -> GameSession | None:
+    step("game", "Starting new round", user_id=user.id, mode=mode.value, level=user.level)
+
     # Close any stale active sessions
     for stale in db.scalars(
         select(GameSession).where(
@@ -52,7 +57,10 @@ def start_game(db: Session, user: User, mode: GameMode) -> GameSession | None:
         exclude = set(existing)
         song = pick_random_song(db, user, exclude_ids=exclude)
         if not song:
+            step("game", "No daily songs left for level", level=user.level)
             return None
+
+        step("game", "Picked daily song", song_id=song.id, title=song.title, artist=song.artist)
 
         session = GameSession(
             user_id=user.id,
@@ -65,7 +73,10 @@ def start_game(db: Session, user: User, mode: GameMode) -> GameSession | None:
     else:
         song = pick_random_song(db, user)
         if not song:
+            step("game", "No classic songs left for level", level=user.level)
             return None
+
+        step("game", "Picked classic song", song_id=song.id, title=song.title, artist=song.artist)
 
         session = GameSession(
             user_id=user.id,
@@ -77,6 +88,7 @@ def start_game(db: Session, user: User, mode: GameMode) -> GameSession | None:
     db.add(session)
     db.commit()
     db.refresh(session)
+    step("game", "Session created", session_id=session.id, song_id=session.song_id)
     return session
 
 

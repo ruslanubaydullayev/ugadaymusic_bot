@@ -5,8 +5,9 @@ from difflib import SequenceMatcher
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from config import CORRECT_TO_LEVEL_UP, LEVELS, SONGS_FILE
+from config import LEVELS, SONGS_FILE
 from db.models import PlayedSong, Song, User
+from utils.log import step, warn
 
 logger = logging.getLogger(__name__)
 
@@ -14,24 +15,30 @@ logger = logging.getLogger(__name__)
 def sync_songs_from_json(db: Session) -> int:
     """Load songs from data/songs.json into the database."""
     if not SONGS_FILE.exists():
-        logger.warning("Songs file not found: %s", SONGS_FILE)
+        warn("songs", "Songs file not found", path=str(SONGS_FILE))
         return 0
+
+    step("songs", "Syncing catalog from JSON", path=str(SONGS_FILE))
 
     with open(SONGS_FILE, encoding="utf-8") as f:
         entries = json.load(f)
 
     added = 0
+    updated = 0
     for entry in entries:
         level = entry.get("level", "easy").lower()
         if level not in LEVELS:
-            logger.warning("Skipping song with invalid level %r: %s", level, entry)
+            warn("songs", "Skipping invalid level", level=level, title=entry.get("title"))
             continue
 
+        local_file = entry.get("file")
         existing = db.scalar(select(Song).where(Song.url == entry["url"]))
         if existing:
             existing.title = entry["title"]
             existing.artist = entry["artist"]
             existing.level = level
+            existing.local_file = local_file
+            updated += 1
             continue
 
         db.add(
@@ -39,12 +46,14 @@ def sync_songs_from_json(db: Session) -> int:
                 title=entry["title"],
                 artist=entry["artist"],
                 url=entry["url"],
+                local_file=local_file,
                 level=level,
             )
         )
         added += 1
 
     db.commit()
+    step("songs", "Sync complete", added=added, updated=updated, total=len(entries))
     return added
 
 
